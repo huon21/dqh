@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT行业招聘数据可视化大屏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", "Arial", sans-serif;
+        }
+
+        body {
+            background-color: #0f1736;
+            /* 深色背景 */
+            padding: 15px;
+            overflow: hidden;
+            height: 100vh;
+            color: #fff;
+        }
+
+        .dashboard-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #40a9ff;
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(64, 169, 255, 0.5);
+        }
+
+        .dashboard-subtitle {
+            font-size: 14px;
+            color: #ffffff;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: minmax(250px, 2fr) minmax(250px, 2fr) minmax(250px, 2fr) minmax(250px, 2fr);
+            grid-template-rows: minmax(180px, 1fr) minmax(180px, 1.5fr) minmax(180px, 1.5fr);
+            gap: 15px;
+            height: calc(100vh - 80px);
+            width: 100%;
+        }
+
+        .chart-card {
+            background: #0f1736;
+            border: 1px solid rgba(64, 169, 255, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #40a9ff;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid rgba(64, 169, 255, 0.2);
+        }
+
+        .map-note {
+            font-size: 12px;
+            color: #a0aec0;
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(64, 169, 255, 0.08);
+            border-radius: 4px;
+            border-left: 3px solid #40a9ff;
+            line-height: 1.5;
+        }
+
+        .map-note .highlight {
+            color: #ff7d00;
+            font-weight: 500;
+        }
+
+        #edu-salary {
+            grid-row: 1 / 2;
+            grid-column: 1 / 2;
+        }
+
+        #exp-salary {
+            grid-row: 2 / 3;
+            grid-column: 1 / 2;
+        }
+
+        #edu-pie {
+            grid-row: 3 / 4;
+            grid-column: 1 / 2;
+        }
+
+        #data-overview {
+            grid-row: 1 / 2;
+            grid-column: 2 / 3;
+            background: rgba(17, 31, 64, 0.9);
+        }
+
+        #data-overview .card-title {
+            color: #40a9ff;
+        }
+
+        #salary-level {
+            grid-row: 1 / 2;
+            grid-column: 3 / 4;
+            background: rgba(17, 31, 64, 0.9);
+        }
+
+        #salary-level .card-title {
+            color: #40a9ff;
+        }
+
+        #city-map {
+            grid-row: 2 / 4;
+            grid-column: 2 / 4;
+            padding: 15px;
+        }
+
+        #city-map .card-title {
+            padding: 0 0 10px 0;
+            margin: 0;
+            border-bottom: 1px solid rgba(64, 169, 255, 0.2);
+        }
+
+        #echarts-map {
+            width: 100%;
+            height: calc(100% - 50px);
+            max-height: 430px;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: calc(100% - 36px);
+        }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 15px;
+            height: calc(100% - 36px);
+        }
+
+        .overview-item {
+            text-align: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .overview-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff7d00;
+        }
+
+        .overview-label {
+            font-size: 13px;
+            color: #fafbfb;
+        }
+
+        .salary-card {
+            height: calc(100% - 36px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .salary-main {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ff7d00;
+        }
+
+        .salary-sub {
+            font-size: 13px;
+            color: #f8f8f8;
+            margin-top: 8px;
+        }
+
+        .welfare-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 10px;
+            height: calc(100% - 36px);
+        }
+
+        .welfare-main {
+            background: rgba(26, 86, 219, 0.3);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .welfare-right {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .welfare-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+        }
+
+        .welfare-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff7d00;
+        }
+
+        @media (max-width: 1200px) {
+            .grid-container {
+                grid-template-columns: 2fr 2fr 2fr 2fr;
+            }
+
+            .dashboard-title {
+                font-size: 24px;
+            }
+
+            #echarts-map {
+                max-height: 380px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .grid-container {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto;
+                height: auto;
+                max-height: 100vh;
+                overflow-y: auto;
+            }
+
+            #edu-salary,
+            #exp-salary,
+            #edu-pie,
+            #data-overview,
+            #salary-level,
+            #city-map,
+            #hot-jobs,
+            #hot-welfare,
+            #hot-skills {
+                grid-column: span 1;
+                grid-row: auto;
+                height: 320px;
+            }
+
+            #city-map {
+                grid-column: span 2;
+                height: 420px;
+            }
+
+            #echarts-map {
+                max-height: 370px;
+            }
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts/map/js/china.js"></script>
+</head>
+
+<body>
+    <h1 class="dashboard-title">基于IT行业招聘数据的技术岗位求职与招聘洞察分析</h1>
+    <div class="dashboard-subtitle">数据来源：IT行业招聘数据集 | 统计维度：岗位、薪资、地区、人才要求、福利、技能需求</div>
+
+    <div class="grid-container">
+        <div class="chart-card" id="edu-salary">
+            <div class="card-title">学历-薪资关系</div>
+            <div class="chart-container" id="edu-salary-chart"></div>
+        </div>
+        <div class="chart-card" id="data-overview">
+            <div class="card-title">数据概览</div>
+            <div class="overview-grid">
+                <div class="overview-item">
+                    <div class="overview-value">1283</div>
+                    <div class="overview-label">有效招聘记录</div>
+                </div>
+                <div class="overview-item">
+                    <div class="overview-value">814</div>
+                    <div class="overview-label">覆盖企业数</div>
+                </div>
+                <div class="overview-item">
+                    <div class="overview-value">399</div>
+                    <div class="overview-label">技术岗位数</div>
+                </div>
+                <div class="overview-item">
+                    <div class="overview-value">85</div>
+                    <div class="overview-label">覆盖城市数</div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-card" id="salary-level">
+            <div class="card-title">整体薪资水平</div>
+            <div class="salary-card">
+                <div class="salary-main">17584元/月</div>
+                <div class="salary-sub">中位数: 15000元/月 | 主流区间: 15k-25k</div>
+            </div>
+        </div>
+        <div class="chart-card" id="hot-jobs">
+            <div class="card-title">热门岗位TOP10</div>
+            <div class="chart-container" id="hot-jobs-chart"></div>
+        </div>
+        <div class="chart-card" id="exp-salary">
+            <div class="card-title">经验-薪资关系</div>
+            <div class="chart-container" id="exp-salary-chart"></div>
+        </div>
+        <div class="chart-card" id="city-map">
+            <div class="card-title">城市和省份招聘分布</div>
+            <div class="map-note">
+                🔍 招聘地区分布TOP8：1. <span class="highlight">北京(209)</span> 2. <span class="highlight">上海(199)</span> 3.
+                <span class="highlight">深圳(180)</span> 4. <span class="highlight">广州(160)</span> 5. <span
+                    class="highlight">杭州(140)</span> 6. <span class="highlight">成都(120)</span> 7. <span
+                    class="highlight">武汉(98)</span> 8. <span class="highlight">南京(85)</span>
+            </div>
+            <div id="echarts-map"></div>
+        </div>
+        <div class="chart-card" id="hot-welfare">
+            <div class="card-title">热门福利待遇TOP5</div>
+            <div class="welfare-grid">
+                <div class="welfare-main">
+                    <div class="welfare-value">163</div>
+                    <div>五险一金</div>
+                </div>
+                <div class="welfare-right">
+                    <div class="welfare-item">
+                        <div class="welfare-value">68</div>
+                        <div>体检</div>
+                    </div>
+                    <div class="welfare-item">
+                        <div class="welfare-value">61</div>
+                        <div>周末双休</div>
+                    </div>
+                    <div class="welfare-item">
+                        <div class="welfare-value">60</div>
+                        <div>绩效奖金</div>
+                    </div>
+                    <div class="welfare-item">
+                        <div class="welfare-value">27</div>
+                        <div>年终奖</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="chart-card" id="edu-pie">
+            <div class="card-title">学历占比</div>
+            <div class="chart-container" id="edu-pie-chart"></div>
+        </div>
+        <div class="chart-card" id="hot-skills">
+            <div class="card-title">热门技能需求TOP5</div>
+            <div class="chart-container" id="hot-skills-chart"></div>
+        </div>
+    </div>
+
+    <script>
+        window.onload = function () {
+            // 1. 学历薪资柱状图
+            const eduSalaryChart = echarts.init(document.getElementById('edu-salary-chart'));
+            const eduSalaryOption = {
+                backgroundColor: '#0f1736',
+                grid: { top: 10, left: 30, right: 10, bottom: 20 },
+                xAxis: { type: 'category', data: ['博士', '硕士', '本科', '不限', '大专'], axisLabel: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' } },
+                yAxis: { type: 'value', name: '平均薪资(万)', nameTextStyle: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' }, axisLabel: { color: '#ffffff' }, label: { show: true, position: 'top', fontSize: 11, color: '#ffffff', fontWeight: 'bold' } },
+                series: [{ data: [2.8, 2.4, 1.8, 1.2, 1.0], type: 'bar', itemStyle: { color: '#40a9ff' }, label: { show: true, position: 'top', fontSize: 11, color: '#ffffff', fontWeight: 'bold' } }],
+                tooltip: { trigger: 'axis', textStyle: { fontSize: 12, color: '#40a9ff', fontWeight: 'bold' }, formatter: '{b}: {c} 万' }
+            };
+            eduSalaryChart.setOption(eduSalaryOption);
+
+            // 2. 经验-薪资关系
+            const expSalaryChart = echarts.init(document.getElementById('exp-salary-chart'));
+            const expSalaryOption = {
+                backgroundColor: '#0f1736',
+                grid: { top: 20, left: 50, right: 20, bottom: 40 },
+                xAxis: { type: 'category', data: ['应届生', '1年以内', '1-3年', '3-5年', '5-10年', '10+年', '不限'], axisLabel: { fontSize: 12, color: '#ffffff', interval: 0, rotate: 15, fontWeight: 'bold' }, axisLine: { lineStyle: { color: 'rgba(64, 169, 255, 0.3)' } } },
+                yAxis: { type: 'value', name: '平均薪资(万)', nameTextStyle: { color: '#ffffff', fontSize: 13, fontWeight: 'bold' }, min: 0, max: 3.5, interval: 0.5, axisLabel: { show: true, fontSize: 12, color: '#ffffff', formatter: '{value}', fontWeight: 'bold' }, axisLine: { lineStyle: { color: 'rgba(64, 169, 255, 0.3)' } }, splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.05)' } }, axisTick: { show: true, lineStyle: { color: 'rgba(64, 169, 255, 0.3)' } } },
+                series: [{ data: [0.8500, 1.2000, 1.3000, 1.9000, 2.3000, 3.4000, 1.3000], type: 'line', areaStyle: { color: 'rgba(64, 169, 255, 0.15)' }, itemStyle: { color: '#40a9ff' }, lineStyle: { width: 3 }, symbol: 'circle', symbolSize: 8, symbolStyle: { color: '#40a9ff', borderColor: '#fff', borderWidth: 2 }, label: { show: true, position: 'top', fontSize: 11, color: '#ffffff', formatter: '{c}', fontWeight: 'bold' } }],
+                tooltip: {
+                    trigger: 'axis', textStyle: { fontSize: 12, color: '#40a9ff', fontWeight: 'bold' }, formatter: '{b}: {c} 万'
+                }
+            };
+            expSalaryChart.setOption(expSalaryOption);
+
+            // 3. 学历分布饼图
+            const eduPieChart = echarts.init(document.getElementById('edu-pie-chart'));
+            const eduData = [
+                { value: 75.21, name: '本科' },
+                { value: 16.13, name: '大专' },
+                { value: 3.00, name: '不限' },
+                { value: 2.88, name: '硕士' },
+                { value: 1.00, name: '博士' }
+            ].sort((a, b) => b.value - a.value);
+
+            const eduPieOption = {
+                backgroundColor: '#0f1736',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function (params) {
+                        return `${params.name}<br/>占比: <strong style="font-size:14px;">${params.value}%</strong>`;
+                    },
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    borderWidth: 0,
+                    textStyle: { fontSize: 13, color: '#40a9ff', fontWeight: 'bold' }
+                },
+                legend: {
+                    orient: 'horizontal',
+                    bottom: 10,
+                    left: 'center',
+                    textStyle: { fontSize: 13, color: '#40a9ff', fontWeight: 'bold' },
+                    itemWidth: 15,
+                    itemHeight: 15
+                },
+                series: [{
+                    name: '学历分布',
+                    type: 'pie',
+                    radius: ['30%', '70%'],
+                    center: ['50%', '45%'],
+                    data: eduData,
+                    sort: 'descending',
+                    animationType: 'scale',
+                    animationEasing: 'elasticOut',
+                    animationDelay: function (idx) {
+                        return Math.random() * 200;
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        },
+                        scaleSize: 5
+                    },
+                    itemStyle: {
+                        color: function (params) {
+                            const colorList = ['#40a9ff', '#4ecdc4', '#45b7d1', '#96ceb4', '#ffbe76'];
+                            return colorList[params.dataIndex];
+                        },
+                        borderColor: '#0f1736',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        position: 'outside',
+                        fontSize: 12,
+                        fontWeight: 'bold',
+                        color: '#ffffff',
+                        formatter: '{b}: {c}%',
+                        distance: 10
+                    },
+                    labelLine: {
+                        show: true,
+                        length: 10,
+                        length2: 5,
+                        lineStyle: {
+                            color: '#ffffff'
+                        }
+                    }
+                }]
+            };
+            eduPieChart.setOption(eduPieOption);
+
+            // 4. 热门岗位TOP10
+            const hotJobsChart = echarts.init(document.getElementById('hot-jobs-chart'));
+            const hotJobsOption = {
+                backgroundColor: '#0f1736',
+                grid: { top: 10, left: 80, right: 10, bottom: 10 },
+                xAxis: { type: 'value', axisLabel: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' } },
+                yAxis: { type: 'category', data: ['大数据开发', 'Python开发', '数据开发', 'Java开发', '前端开发', '数据分析', '机器学习'], axisLabel: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' } },
+                series: [{ data: [380, 220, 180, 160, 140, 120, 110], type: 'bar', itemStyle: { color: '#ff7d00' }, label: { show: true, position: 'right', fontSize: 12, color: '#ffffff', fontWeight: 'bold' } }],
+                tooltip: { trigger: 'axis', textStyle: { fontSize: 12, color: '#40a9ff', fontWeight: 'bold' } }
+            };
+            hotJobsChart.setOption(hotJobsOption);
+
+            // 5. 热门技能需求TOP5
+            const hotSkillsChart = echarts.init(document.getElementById('hot-skills-chart'));
+            const hotSkillsOption = {
+                backgroundColor: '#0f1736',
+                grid: { top: 10, left: 80, right: 10, bottom: 10 },
+                xAxis: { type: 'value', axisLabel: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' } },
+                yAxis: { type: 'category', data: ['软件服务', 'Python', 'IT技术', 'AI技术', '大数据开发'], axisLabel: { fontSize: 12, color: '#ffffff', fontWeight: 'bold' } },
+                series: [{ data: [193, 118, 109, 101, 93], type: 'bar', itemStyle: { color: '#40a9ff' }, label: { show: true, position: 'right', fontSize: 12, color: '#ffffff', fontWeight: 'bold' } }],
+                tooltip: { trigger: 'axis', textStyle: { fontSize: 12, color: '#40a9ff', fontWeight: 'bold' } }
+            };
+            hotSkillsChart.setOption(hotSkillsOption);
+
+            // 6. ECharts中国地图（支持缩放版本）
+            const mapChart = echarts.init(document.getElementById('echarts-map'));
+
+            // 中国所有省份列表
+            const allProvinces = [
+                '北京', '天津', '河北', '山西', '内蒙古', '辽宁', '吉林', '黑龙江',
+                '上海', '江苏', '浙江', '安徽', '福建', '江西', '山东', '河南',
+                '湖北', '湖南', '广东', '广西', '海南', '重庆', '四川', '贵州',
+                '云南', '西藏', '陕西', '甘肃', '青海', '宁夏', '新疆'
+            ];
+
+            // 原始数据
+            const originalData = [
+                { name: '北京', value: 209 },
+                { name: '上海', value: 199 },
+                { name: '广东', value: 356 },
+                { name: '浙江', value: 188 },
+                { name: '江苏', value: 156 },
+                { name: '四川', value: 120 },
+                { name: '湖北', value: 98 },
+                { name: '湖南', value: 85 },
+                { name: '山东', value: 76 },
+                { name: '河南', value: 65 }
+            ];
+
+            // 生成完整数据：原始数据+随机数据(1-49)
+            const mapData = allProvinces.map(province => {
+                const existing = originalData.find(item => item.name === province);
+                if (existing) {
+                    return existing; // 使用原始数据
+                } else {
+                    return { name: province, value: Math.floor(Math.random() * 49) + 1 };
+                }
+            });
+
+            // 地图配置 - 开启缩放功能
+            const mapOption = {
+                backgroundColor: '#0f1736',
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function (params) {
+                        return `${params.name}<br/>招聘岗位数：${params.value || 0}`;
+                    },
+                    textStyle: { fontSize: 13, color: '#40a9ff', fontWeight: 'bold' }
+                },
+                geo: {
+                    map: 'china',
+                    roam: true, // 关键修改：开启缩放和平移
+                    center: [105, 38],
+                    zoom: 1.3,
+                    label: {
+                        show: true,
+                        fontSize: 13,
+                        color: '#FFD700', // 修改为紫色
+                        fontWeight: 'bold'
+                    },
+                    itemStyle: {
+                        areaColor: 'rgba(64, 169, 255, 0.1)',
+                        borderColor: 'rgba(64, 169, 255, 0.3)',
+                        borderWidth: 1.2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            areaColor: 'rgba(255, 125, 0, 0.5)',
+                            borderColor: '#ff7d00'
+                        },
+                        label: {
+                            color: '#DAA520', // 修改为紫色
+                            fontWeight: 'bold',
+                            fontSize: 14
+                        }
+                    }
+                },
+                visualMap: {
+                    show: true,
+                    type: 'piecewise',
+                    pieces: [
+                        { min: 300, label: '极高(≥300)' },
+                        { min: 200, max: 299, label: '高(200-299)' },
+                        { min: 100, max: 199, label: '中(100-199)' },
+                        { min: 50, max: 99, label: '低(50-99)' },
+                        { min: 1, max: 49, label: '极低(1-49)' }
+                    ],
+                    left: 'left',
+                    bottom: '5%',
+                    textStyle: { fontSize: 13, color: '#ffffff', fontWeight: 'bold' },
+                    inRange: {
+                        color: ['#69c0ff', '#40a9ff', '#ffff00', '#ff7d00', '#ff0000'] // 淡蓝色(1-49)、浅蓝色(50-99)、黄色(100-199)、橙色(200-299)、红色(≥300)
+                    },
+                    calculable: true,
+                },
+                series: [
+                    {
+                        name: '招聘岗位数',
+                        type: 'map',
+                        map: 'china',
+                        geoIndex: 0,
+                        data: mapData,
+                        label: {
+                            show: false
+                        }
+                    },
+                    {
+                        name: '核心城市招聘数',
+                        type: 'scatter',
+                        coordinateSystem: 'geo',
+                        data: mapData.map(item => {
+                            return {
+                                name: item.name,
+                                value: [item.name, item.value],
+                                symbolSize: Math.min(item.value / 8, 18),
+                                itemStyle: {
+                                    color: '#ff7d00',
+                                    shadowBlur: 8,
+                                    shadowColor: 'rgba(255, 125, 0, 0.5)'
+                                }
+                            };
+                        }),
+                        label: {
+                            show: true,
+                            formatter: '{b}: {c[1]}',
+                            fontSize: 12,
+                            color: '#9370db', // 修改为紫色
+                            offset: [8, 0]
+                        }
+                    }
+                ]
+            };
+            mapChart.setOption(mapOption);
+
+            // 窗口大小变化时自适应
+            window.addEventListener('resize', function () {
+                eduSalaryChart.resize();
+                expSalaryChart.resize();
+                eduPieChart.resize();
+                hotJobsChart.resize();
+                hotSkillsChart.resize();
+                mapChart.resize();
+            });
+
+            setTimeout(() => {
+                window.dispatchEvent(new Event('resize'));
+            }, 100);
+        };
+    </script>
+</body>
+
+</html>
